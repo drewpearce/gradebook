@@ -392,6 +392,11 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AssignmentCounts */
+        AssignmentCounts: {
+            /** Scores */
+            scores: number;
+        };
         /** AssignmentCreate */
         AssignmentCreate: {
             /**
@@ -551,6 +556,10 @@ export interface components {
          * @description What deleting the Class (or one Student/Subject/Category in it) would take with it.
          */
         ClassCounts: {
+            /** Assignments */
+            assignments: {
+                [key: string]: components["schemas"]["AssignmentCounts"];
+            };
             /** Categories */
             categories: {
                 [key: string]: components["schemas"]["CategoryCounts"];

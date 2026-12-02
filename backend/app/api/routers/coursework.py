@@ -189,7 +189,8 @@ def list_assignments(subject_id: UUID, session: SessionDep) -> list[AssignmentRe
     assignments = session.scalars(
         select(Assignment)
         .where(Assignment.subject_id == subject_id)
-        .order_by(Assignment.name)
+        # Creation order: the order the Teacher sets work, which is usually the order taught.
+        .order_by(Assignment.created_at, Assignment.id)
         .options(selectinload(Assignment.audience))
     )
     return [_assignment_read(a) for a in assignments]

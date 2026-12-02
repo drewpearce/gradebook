@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 
-import { useAssignments } from '@/api/assignments'
+import { useAssignments, useDeleteAssignment } from '@/api/assignments'
 import { useCategories } from '@/api/categories'
 import { useClass } from '@/api/classes'
 import { useGradeLevels } from '@/api/grade-levels'
@@ -11,6 +11,8 @@ import { useSubjects } from '@/api/subjects'
 import { QueryState } from '@/components/QueryState'
 import { AssignmentDialog } from '@/components/scores/AssignmentDialog'
 import { ScoreEntryList } from '@/components/scores/ScoreEntryList'
+import { ConfirmDialog } from '@/components/setup/ConfirmDialog'
+import { DeleteImpact } from '@/components/setup/DeleteImpact'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -33,6 +35,7 @@ function SubjectScoring({
   const assignmentsQuery = useAssignments(subjectId)
   const categoriesQuery = useCategories(subjectId)
   const [selectedAssignment, setSelectedAssignment] = useState('')
+  const removeAssignment = useDeleteAssignment()
 
   const assignments = assignmentsQuery.data ?? []
   const categories = categoriesQuery.data ?? []
@@ -90,17 +93,40 @@ function SubjectScoring({
         )}
         <div className="flex gap-2">
           {activeAssignment ? (
-            <AssignmentDialog
-              subjectId={subjectId}
-              categories={categories}
-              gradeLevels={gradeLevels}
-              assignment={activeAssignment}
-              trigger={
-                <Button size="sm" variant="outline">
-                  Edit
-                </Button>
-              }
-            />
+            <>
+              <AssignmentDialog
+                subjectId={subjectId}
+                categories={categories}
+                gradeLevels={gradeLevels}
+                assignment={activeAssignment}
+                trigger={
+                  <Button size="sm" variant="outline">
+                    Edit
+                  </Button>
+                }
+              />
+              <ConfirmDialog
+                // Keyed so the dialog closes with its Assignment instead of re-labelling
+                // itself with the next one while the list refetches.
+                key={activeAssignment.id}
+                trigger={
+                  <Button size="sm" variant="outline">
+                    Delete
+                  </Button>
+                }
+                title="Delete assignment?"
+                description={`Remove “${activeAssignment.name}” and its scores.`}
+                details={
+                  <DeleteImpact
+                    classId={classId}
+                    pick={(c) => c.assignments[activeAssignment.id] ?? {}}
+                    keys={['scores']}
+                  />
+                }
+                // pickActiveId then falls back to the first remaining Assignment.
+                onConfirm={() => removeAssignment.mutateAsync(activeAssignment.id)}
+              />
+            </>
           ) : null}
           {newAssignmentButton}
         </div>
