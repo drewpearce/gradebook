@@ -9,6 +9,7 @@ import { QueryState } from '@/components/QueryState'
 import { Badge } from '@/components/ui/badge'
 import { assignmentAppliesToStudent } from '@/lib/audience'
 import { formatPercent, formatPoints, gradeLabel } from '@/lib/format'
+import { compareStudents, studentLabel, type StudentSort } from '@/lib/student-name'
 
 type Assignment = components['schemas']['AssignmentRead']
 type GradeLevel = components['schemas']['GradeLevelRead']
@@ -154,18 +155,26 @@ export function SubjectGrades({
   subjectId,
   students,
   gradeLevels,
+  sort,
 }: {
   classId: string
   subjectId: string
   students: Student[]
   gradeLevels: GradeLevel[]
+  sort: StudentSort
 }) {
   const rosterQuery = useRosterGrades(classId, subjectId)
   const assignmentsQuery = useAssignments(subjectId)
   const scoresQuery = useSubjectScores(classId, subjectId)
 
-  const grades = rosterQuery.data?.grades ?? []
   const studentById = new Map(students.map((student) => [student.id, student]))
+  const compare = compareStudents(sort)
+  // Rows whose student is unknown stay (the render skips them) so the empty check is unchanged.
+  const grades = [...(rosterQuery.data?.grades ?? [])].sort((a, b) => {
+    const sa = studentById.get(a.student_id)
+    const sb = studentById.get(b.student_id)
+    return sa && sb ? compare(sa, sb) : 0
+  })
   const showGradeLevel = gradeLevels.length >= 2
 
   const assignmentsByCategory = new Map<string, Assignment[]>()
@@ -217,7 +226,7 @@ export function SubjectGrades({
           return (
             <StudentGradeRow
               key={grade.student_id}
-              studentName={student.name}
+              studentName={studentLabel(student, sort)}
               gradeLevelLabel={
                 showGradeLevel ? gradeLevelName(student.grade_level_id) : undefined
               }

@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 
 from app.api.deps import SessionDep, get_or_404
 from app.models import Class, Student, Subject
@@ -35,6 +35,10 @@ def get_roster_grades(class_id: UUID, subject_id: UUID, session: SessionDep) -> 
             detail="Subject does not belong to this class.",
         )
     students = list(
-        session.scalars(select(Student).where(Student.class_id == class_id).order_by(Student.name))
+        session.scalars(
+            select(Student)
+            .where(Student.class_id == class_id)
+            .order_by(func.lower(Student.last_name), func.lower(Student.first_name), Student.id)
+        )
     )
     return RosterGrades(subject_id=subject.id, grades=grades_for_roster(session, students, subject))

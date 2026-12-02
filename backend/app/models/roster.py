@@ -30,7 +30,8 @@ class Student(UUIDMixin, TimestampMixin, Base):
     grade_level_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey("grade_levels.id", ondelete="CASCADE")
     )
-    name: Mapped[str] = mapped_column(String(120))
+    first_name: Mapped[str] = mapped_column(String(120))
+    last_name: Mapped[str] = mapped_column(String(120), server_default="")
 
     class_: Mapped["Class"] = relationship(back_populates="students", foreign_keys=[class_id])
     grade_level: Mapped["GradeLevel"] = relationship(

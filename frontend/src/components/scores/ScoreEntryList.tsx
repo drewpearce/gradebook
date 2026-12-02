@@ -6,6 +6,7 @@ import { QueryState } from '@/components/QueryState'
 import { Input } from '@/components/ui/input'
 import { assignmentAppliesToStudent } from '@/lib/audience'
 import { formatPoints } from '@/lib/format'
+import { sortStudents, studentLabel, type StudentSort } from '@/lib/student-name'
 
 type Assignment = components['schemas']['AssignmentRead']
 type GradeLevel = components['schemas']['GradeLevelRead']
@@ -132,6 +133,7 @@ export function ScoreEntryList({
   students,
   gradeLevels,
   showGradeLevel,
+  sort,
 }: {
   classId: string
   subjectId: string
@@ -139,13 +141,15 @@ export function ScoreEntryList({
   students: Student[]
   gradeLevels: GradeLevel[]
   showGradeLevel: boolean
+  sort: StudentSort
 }) {
   const scoresQuery = useSubjectScores(classId, subjectId)
   const upsert = useUpsertScore()
   const remove = useDeleteScore()
 
-  const applicable = students.filter((student) =>
-    assignmentAppliesToStudent(student, assignment),
+  const applicable = sortStudents(
+    students.filter((student) => assignmentAppliesToStudent(student, assignment)),
+    sort,
   )
   const scoreByStudent = new Map<string, string>()
   for (const score of scoresQuery.data ?? []) {
@@ -175,7 +179,7 @@ export function ScoreEntryList({
         {applicable.map((student) => (
           <ScoreRow
             key={student.id}
-            label={student.name}
+            label={studentLabel(student, sort)}
             subLabel={showGradeLevel ? gradeLevelName(student.grade_level_id) : undefined}
             persisted={scoreByStudent.get(student.id)}
             maxPoints={assignment.max_points}

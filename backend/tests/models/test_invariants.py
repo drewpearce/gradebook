@@ -39,7 +39,7 @@ def test_student_grade_level_must_belong_to_its_class(db_session: Session) -> No
     class_a, _ = _class_with_grade_level(db_session, "A")
     _, grade_level_b = _class_with_grade_level(db_session, "B")
 
-    db_session.add(Student(class_=class_a, grade_level=grade_level_b, name="Mismatch"))
+    db_session.add(Student(class_=class_a, grade_level=grade_level_b, first_name="Mismatch"))
     with pytest.raises(IntegrityError):
         db_session.flush()
 
@@ -62,7 +62,7 @@ def test_duplicate_score_rejected(db_session: Session) -> None:
     assignment = Assignment(
         subject=subject, category=category, name="Quiz", max_points=Decimal("10")
     )
-    student = Student(class_=class_, grade_level=grade_level, name="Sam")
+    student = Student(class_=class_, grade_level=grade_level, first_name="Sam")
     db_session.add_all([assignment, student])
     db_session.flush()
 
@@ -87,7 +87,7 @@ def test_negative_score_rejected(db_session: Session) -> None:
     assignment = Assignment(
         subject=subject, category=category, name="Quiz", max_points=Decimal("10")
     )
-    student = Student(class_=class_, grade_level=grade_level, name="Sam")
+    student = Student(class_=class_, grade_level=grade_level, first_name="Sam")
     db_session.add_all([assignment, student])
     db_session.flush()
 

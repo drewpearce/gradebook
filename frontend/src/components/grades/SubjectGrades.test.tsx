@@ -11,7 +11,7 @@ type Props = Parameters<typeof StudentGradeRow>[0]
 async function renderRow(overrides: Partial<Props> = {}, expand = true) {
   const s = student()
   const props: Props = {
-    studentName: s.name,
+    studentName: s.first_name,
     grade: gradeResponse(),
     student: s,
     assignmentsByCategory: new Map(),

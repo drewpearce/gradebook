@@ -69,9 +69,12 @@ def _assignment(
     return r.json()["id"]
 
 
-def _student(client: TestClient, class_id: str, grade_level_id: str, name: str) -> str:
+def _student(
+    client: TestClient, class_id: str, grade_level_id: str, first: str, last: str = "Test"
+) -> str:
     r = client.post(
-        f"/classes/{class_id}/students", json={"name": name, "grade_level_id": grade_level_id}
+        f"/classes/{class_id}/students",
+        json={"first_name": first, "last_name": last, "grade_level_id": grade_level_id},
     )
     assert r.status_code == 201, r.text
     return r.json()["id"]
@@ -201,9 +204,61 @@ def test_student_grade_level_must_belong_to_class(client: TestClient) -> None:
     foreign_gl = _grade_level(client, other, "1st")
     class_id = _class(client, "Mine")
     r = client.post(
-        f"/classes/{class_id}/students", json={"name": "X", "grade_level_id": foreign_gl}
+        f"/classes/{class_id}/students", json={"first_name": "X", "grade_level_id": foreign_gl}
     )
     assert r.status_code == 422
+
+
+def test_students_list_by_last_then_first_name_ignoring_case(client: TestClient) -> None:
+    class_id = _class(client)
+    grade_level = _grade_level(client, class_id, "1st")
+    _scale(client, class_id)
+    subject = _subject(client, class_id)
+    _category(client, subject, "HW", "100")
+    zed = _student(client, class_id, grade_level, "Zed", "Adams")
+    amy = _student(client, class_id, grade_level, "amy", "Baker")
+    bob = _student(client, class_id, grade_level, "Bob", "Baker")
+    expected = [zed, amy, bob]
+
+    listed = client.get(f"/classes/{class_id}/students").json()
+    assert [st["id"] for st in listed] == expected
+    grades = client.get(f"/classes/{class_id}/subjects/{subject}/grades").json()["grades"]
+    assert [g["student_id"] for g in grades] == expected
+
+
+def test_create_student_without_last_name_defaults_to_empty(client: TestClient) -> None:
+    class_id = _class(client)
+    grade_level = _grade_level(client, class_id, "1st")
+    r = client.post(
+        f"/classes/{class_id}/students",
+        json={"first_name": " Cher ", "grade_level_id": grade_level},
+    )
+    assert r.status_code == 201, r.text
+    assert (r.json()["first_name"], r.json()["last_name"]) == ("Cher", "")
+
+
+def test_create_student_with_blank_first_name_is_rejected(client: TestClient) -> None:
+    class_id = _class(client)
+    grade_level = _grade_level(client, class_id, "1st")
+    for first in ("", "   "):
+        r = client.post(
+            f"/classes/{class_id}/students",
+            json={"first_name": first, "grade_level_id": grade_level},
+        )
+        assert r.status_code == 422, first
+
+
+def test_patch_student_name_fields(client: TestClient) -> None:
+    class_id = _class(client)
+    grade_level = _grade_level(client, class_id, "1st")
+    student = _student(client, class_id, grade_level, "Ann", "Lee")
+
+    cleared = client.patch(f"/students/{student}", json={"last_name": ""})
+    assert cleared.status_code == 200, cleared.text
+    assert (cleared.json()["first_name"], cleared.json()["last_name"]) == ("Ann", "")
+
+    blank = client.patch(f"/students/{student}", json={"first_name": "   "})
+    assert blank.status_code == 422
 
 
 def test_assignment_audience_must_belong_to_class(client: TestClient) -> None:

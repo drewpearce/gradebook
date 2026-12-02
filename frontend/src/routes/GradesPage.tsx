@@ -9,6 +9,8 @@ import { QueryState } from '@/components/QueryState'
 import { SubjectGrades } from '@/components/grades/SubjectGrades'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { StudentSortSelect } from '@/components/StudentSortSelect'
+import { useStudentSort } from '@/lib/use-student-sort'
 import { pickActiveId } from '@/lib/active-id'
 
 export function GradesPage() {
@@ -19,6 +21,7 @@ export function GradesPage() {
   const studentsQuery = useStudents(id)
   const gradeLevelsQuery = useGradeLevels(id)
   const [selectedSubject, setSelectedSubject] = useState('')
+  const [sort, setSort] = useStudentSort()
 
   const subjects = subjectsQuery.data ?? []
   const activeSubjectId = pickActiveId(subjects, selectedSubject)
@@ -32,14 +35,17 @@ export function GradesPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          to={`/classes/${id}`}
-          className="text-sm text-muted-foreground hover:underline"
-        >
-          ← {classQuery.data.name}
-        </Link>
-        <h1 className="text-2xl font-semibold">Grades</h1>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <Link
+            to={`/classes/${id}`}
+            className="text-sm text-muted-foreground hover:underline"
+          >
+            ← {classQuery.data.name}
+          </Link>
+          <h1 className="text-2xl font-semibold">Grades</h1>
+        </div>
+        <StudentSortSelect value={sort} onChange={setSort} />
       </div>
 
       <QueryState queries={[subjectsQuery, studentsQuery, gradeLevelsQuery]}>
@@ -72,6 +78,7 @@ export function GradesPage() {
               subjectId={activeSubjectId}
               students={studentsQuery.data ?? []}
               gradeLevels={gradeLevelsQuery.data ?? []}
+              sort={sort}
             />
           </div>
         )}

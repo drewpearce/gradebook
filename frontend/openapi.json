@@ -987,20 +987,26 @@
       },
       "StudentCreate": {
         "properties": {
+          "first_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "First Name",
+            "type": "string"
+          },
           "grade_level_id": {
             "format": "uuid",
             "title": "Grade Level Id",
             "type": "string"
           },
-          "name": {
+          "last_name": {
+            "default": "",
             "maxLength": 120,
-            "minLength": 1,
-            "title": "Name",
+            "title": "Last Name",
             "type": "string"
           }
         },
         "required": [
-          "name",
+          "first_name",
           "grade_level_id"
         ],
         "title": "StudentCreate",
@@ -1018,6 +1024,10 @@
             "title": "Created At",
             "type": "string"
           },
+          "first_name": {
+            "title": "First Name",
+            "type": "string"
+          },
           "grade_level_id": {
             "format": "uuid",
             "title": "Grade Level Id",
@@ -1028,8 +1038,8 @@
             "title": "Id",
             "type": "string"
           },
-          "name": {
-            "title": "Name",
+          "last_name": {
+            "title": "Last Name",
             "type": "string"
           },
           "updated_at": {
@@ -1042,7 +1052,8 @@
           "id",
           "class_id",
           "grade_level_id",
-          "name",
+          "first_name",
+          "last_name",
           "created_at",
           "updated_at"
         ],
@@ -1051,6 +1062,19 @@
       },
       "StudentUpdate": {
         "properties": {
+          "first_name": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Name"
+          },
           "grade_level_id": {
             "anyOf": [
               {
@@ -1063,18 +1087,17 @@
             ],
             "title": "Grade Level Id"
           },
-          "name": {
+          "last_name": {
             "anyOf": [
               {
                 "maxLength": 120,
-                "minLength": 1,
                 "type": "string"
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Name"
+            "title": "Last Name"
           }
         },
         "title": "StudentUpdate",
