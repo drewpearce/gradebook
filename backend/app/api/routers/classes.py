@@ -17,6 +17,7 @@ from app.models import (
     assignment_audience,
 )
 from app.schemas.class_ import (
+    AssignmentCounts,
     CategoryCounts,
     ClassCounts,
     ClassCreate,
@@ -108,6 +109,16 @@ def get_class_counts(class_id: UUID, session: SessionDep) -> ClassCounts:
         subject.categories += 1
         subject.assignments += assignments
         subject.scores += scores
+    assignment_counts = {
+        id_: AssignmentCounts(scores=scores)
+        for id_, scores in session.execute(
+            select(Assignment.id, func.count(Score.id))
+            .join(Subject, Subject.id == Assignment.subject_id)
+            .outerjoin(Score, Score.assignment_id == Assignment.id)
+            .where(Subject.class_id == class_id)
+            .group_by(Assignment.id)
+        )
+    }
     return ClassCounts(
         totals=ClassTotals(
             students=len(students),
@@ -119,6 +130,7 @@ def get_class_counts(class_id: UUID, session: SessionDep) -> ClassCounts:
         students=students,
         subjects=subjects,
         categories=categories,
+        assignments=assignment_counts,
     )
 
 

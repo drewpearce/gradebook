@@ -1,9 +1,14 @@
+import datetime as dt
 from decimal import Decimal
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi.testclient import TestClient
 from httpx import Response
+from sqlalchemy import update
+from sqlalchemy.orm import Session
+
+from app.models import Assignment
 
 _STANDARD_SCALE = [
     {"letter": "A", "min_percent": "90"},
@@ -121,6 +126,7 @@ def test_class_counts(client: TestClient) -> None:
     s = _mixed_audience_setup(client)
     quizzes = _category(client, s["subject"], "Quizzes", "0")  # no assignments: a zero entry
     carol = _student(client, s["class_id"], s["first"], "Carol")  # no scores: a zero entry
+    test2 = _assignment(client, s["subject"], s["tests"], "Test2", "100", [])  # no scores
     _score(client, s["alice"], s["hw1"], "8")
     _score(client, s["alice"], s["test1"], "90")
     _score(client, s["bob"], s["hw1"], "8")
@@ -130,13 +136,19 @@ def test_class_counts(client: TestClient) -> None:
     r = client.get(f"/classes/{s['class_id']}/counts")
     assert r.status_code == 200
     assert r.json() == {
-        "totals": {"students": 3, "subjects": 1, "categories": 3, "assignments": 3, "scores": 5},
+        "totals": {"students": 3, "subjects": 1, "categories": 3, "assignments": 4, "scores": 5},
         "students": {s["alice"]: {"scores": 2}, s["bob"]: {"scores": 3}, carol: {"scores": 0}},
-        "subjects": {s["subject"]: {"categories": 3, "assignments": 3, "scores": 5}},
+        "subjects": {s["subject"]: {"categories": 3, "assignments": 4, "scores": 5}},
         "categories": {
             s["homework"]: {"assignments": 2, "scores": 3},
-            s["tests"]: {"assignments": 1, "scores": 2},
+            s["tests"]: {"assignments": 2, "scores": 2},
             quizzes: {"assignments": 0, "scores": 0},
+        },
+        "assignments": {
+            s["hw1"]: {"scores": 2},
+            s["hw2"]: {"scores": 1},
+            s["test1"]: {"scores": 2},
+            test2: {"scores": 0},
         },
     }
 
@@ -150,11 +162,31 @@ def test_class_counts_for_an_empty_class_are_zero(client: TestClient) -> None:
         "students": {},
         "subjects": {},
         "categories": {},
+        "assignments": {},
     }
 
 
 def test_class_counts_for_an_unknown_class_is_404(client: TestClient) -> None:
     assert client.get(f"/classes/{uuid4()}/counts").status_code == 404
+
+
+def test_assignments_list_in_creation_order(client: TestClient, db_session: Session) -> None:
+    class_id = _class(client)
+    subject = _subject(client, class_id)
+    category = _category(client, subject, "Tests", "100")
+    ids = [_assignment(client, subject, category, name, "10", []) for name in ("C", "A", "B")]
+    # One test transaction means now() is the same for every row; set distinct timestamps.
+    start = dt.datetime(2026, 9, 1, tzinfo=dt.UTC)
+    for minutes, id_ in enumerate(ids):
+        db_session.execute(
+            update(Assignment)
+            .where(Assignment.id == UUID(id_))
+            .values(created_at=start + dt.timedelta(minutes=minutes))
+        )
+    db_session.flush()
+
+    names = [a["name"] for a in client.get(f"/subjects/{subject}/assignments").json()]
+    assert names == ["C", "A", "B"]
 
 
 def test_duplicate_grade_level_conflicts(client: TestClient) -> None:

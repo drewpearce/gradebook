@@ -87,6 +87,10 @@ class CategoryCounts(BaseModel):
     scores: int
 
 
+class AssignmentCounts(BaseModel):
+    scores: int
+
+
 class ClassTotals(BaseModel):
     students: int
     subjects: int
@@ -102,3 +106,4 @@ class ClassCounts(BaseModel):
     students: dict[uuid.UUID, StudentCounts]
     subjects: dict[uuid.UUID, SubjectCounts]
     categories: dict[uuid.UUID, CategoryCounts]
+    assignments: dict[uuid.UUID, AssignmentCounts]

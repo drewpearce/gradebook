@@ -1,6 +1,19 @@
 {
   "components": {
     "schemas": {
+      "AssignmentCounts": {
+        "properties": {
+          "scores": {
+            "title": "Scores",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "scores"
+        ],
+        "title": "AssignmentCounts",
+        "type": "object"
+      },
       "AssignmentCreate": {
         "properties": {
           "audience_grade_level_ids": {
@@ -409,6 +422,16 @@
       "ClassCounts": {
         "description": "What deleting the Class (or one Student/Subject/Category in it) would take with it.",
         "properties": {
+          "assignments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/AssignmentCounts"
+            },
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Assignments",
+            "type": "object"
+          },
           "categories": {
             "additionalProperties": {
               "$ref": "#/components/schemas/CategoryCounts"
@@ -447,7 +470,8 @@
           "totals",
           "students",
           "subjects",
-          "categories"
+          "categories",
+          "assignments"
         ],
         "title": "ClassCounts",
         "type": "object"
