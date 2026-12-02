@@ -16,6 +16,9 @@ import { DeleteImpact } from '@/components/setup/DeleteImpact'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { StudentSortSelect } from '@/components/StudentSortSelect'
+import { useStudentSort } from '@/lib/use-student-sort'
+import type { StudentSort } from '@/lib/student-name'
 import { pickActiveId } from '@/lib/active-id'
 
 type GradeLevel = components['schemas']['GradeLevelRead']
@@ -26,11 +29,15 @@ function SubjectScoring({
   subjectId,
   students,
   gradeLevels,
+  sort,
+  onSortChange,
 }: {
   classId: string
   subjectId: string
   students: Student[]
   gradeLevels: GradeLevel[]
+  sort: StudentSort
+  onSortChange: (sort: StudentSort) => void
 }) {
   const assignmentsQuery = useAssignments(subjectId)
   const categoriesQuery = useCategories(subjectId)
@@ -91,7 +98,8 @@ function SubjectScoring({
             {activeAssignment?.name ?? 'Assignments'}
           </h2>
         )}
-        <div className="flex gap-2">
+        <div className="flex items-end gap-2">
+          <StudentSortSelect value={sort} onChange={onSortChange} />
           {activeAssignment ? (
             <>
               <AssignmentDialog
@@ -144,6 +152,7 @@ function SubjectScoring({
           students={students}
           gradeLevels={gradeLevels}
           showGradeLevel={showGradeLevel}
+          sort={sort}
         />
       ) : null}
     </div>
@@ -158,6 +167,7 @@ export function ScoreEntryPage() {
   const studentsQuery = useStudents(id)
   const gradeLevelsQuery = useGradeLevels(id)
   const [selectedSubject, setSelectedSubject] = useState('')
+  const [sort, setSort] = useStudentSort()
 
   const subjects = subjectsQuery.data ?? []
   const activeSubjectId = pickActiveId(subjects, selectedSubject)
@@ -211,6 +221,8 @@ export function ScoreEntryPage() {
               subjectId={activeSubjectId}
               students={studentsQuery.data ?? []}
               gradeLevels={gradeLevelsQuery.data ?? []}
+              sort={sort}
+              onSortChange={setSort}
             />
           </div>
         )}

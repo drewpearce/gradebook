@@ -1,7 +1,7 @@
 from uuid import UUID
 
 from fastapi import APIRouter, HTTPException, status
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from app.api.deps import SessionDep, apply_patch, commit_or_conflict, get_or_404
@@ -31,7 +31,12 @@ def _validate_grade_level(session: Session, class_id: UUID, grade_level_id: UUID
 def create_student(class_id: UUID, payload: StudentCreate, session: SessionDep) -> Student:
     get_or_404(session, Class, class_id, "Class")
     _validate_grade_level(session, class_id, payload.grade_level_id)
-    student = Student(class_id=class_id, grade_level_id=payload.grade_level_id, name=payload.name)
+    student = Student(
+        class_id=class_id,
+        grade_level_id=payload.grade_level_id,
+        first_name=payload.first_name,
+        last_name=payload.last_name,
+    )
     session.add(student)
     commit_or_conflict(session)
     session.refresh(student)
@@ -42,7 +47,11 @@ def create_student(class_id: UUID, payload: StudentCreate, session: SessionDep) 
 def list_students(class_id: UUID, session: SessionDep) -> list[Student]:
     get_or_404(session, Class, class_id, "Class")
     return list(
-        session.scalars(select(Student).where(Student.class_id == class_id).order_by(Student.name))
+        session.scalars(
+            select(Student)
+            .where(Student.class_id == class_id)
+            .order_by(func.lower(Student.last_name), func.lower(Student.first_name), Student.id)
+        )
     )
 
 

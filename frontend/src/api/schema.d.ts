@@ -795,13 +795,18 @@ export interface components {
         };
         /** StudentCreate */
         StudentCreate: {
+            /** First Name */
+            first_name: string;
             /**
              * Grade Level Id
              * Format: uuid
              */
             grade_level_id: string;
-            /** Name */
-            name: string;
+            /**
+             * Last Name
+             * @default
+             */
+            last_name: string;
         };
         /** StudentRead */
         StudentRead: {
@@ -815,6 +820,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** First Name */
+            first_name: string;
             /**
              * Grade Level Id
              * Format: uuid
@@ -825,8 +832,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** Name */
-            name: string;
+            /** Last Name */
+            last_name: string;
             /**
              * Updated At
              * Format: date-time
@@ -835,10 +842,12 @@ export interface components {
         };
         /** StudentUpdate */
         StudentUpdate: {
+            /** First Name */
+            first_name?: string | null;
             /** Grade Level Id */
             grade_level_id?: string | null;
-            /** Name */
-            name?: string | null;
+            /** Last Name */
+            last_name?: string | null;
         };
         /** SubjectCounts */
         SubjectCounts: {

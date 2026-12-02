@@ -17,6 +17,9 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { sortStudents, studentLabel } from '@/lib/student-name'
+import { StudentSortSelect } from '@/components/StudentSortSelect'
+import { useStudentSort } from '@/lib/use-student-sort'
 
 type Student = components['schemas']['StudentRead']
 type GradeLevel = components['schemas']['GradeLevelRead']
@@ -33,14 +36,16 @@ function StudentDialog({
   trigger: ReactNode
 }) {
   const { open, setOpen, pending, error, run } = useDialogForm()
-  const [name, setName] = useState('')
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
   const [gradeLevelId, setGradeLevelId] = useState('')
   const create = useCreateStudent(classId)
   const update = useUpdateStudent()
 
   useEffect(() => {
     if (open) {
-      setName(student?.name ?? '')
+      setFirstName(student?.first_name ?? '')
+      setLastName(student?.last_name ?? '')
       setGradeLevelId(student?.grade_level_id ?? gradeLevels[0]?.id ?? '')
     }
   }, [open, student, gradeLevels])
@@ -54,10 +59,18 @@ function StudentDialog({
       if (student) {
         return update.mutateAsync({
           id: student.id,
-          body: { name, grade_level_id: gradeLevelId },
+          body: {
+            first_name: firstName,
+            last_name: lastName,
+            grade_level_id: gradeLevelId,
+          },
         })
       }
-      return create.mutateAsync({ name, grade_level_id: gradeLevelId })
+      return create.mutateAsync({
+        first_name: firstName,
+        last_name: lastName,
+        grade_level_id: gradeLevelId,
+      })
     })
   }
 
@@ -68,17 +81,25 @@ function StudentDialog({
       trigger={trigger}
       title={student ? 'Edit student' : 'Add student'}
       pending={pending}
-      submitDisabled={name.trim() === '' || gradeLevelId === ''}
+      submitDisabled={firstName.trim() === '' || gradeLevelId === ''}
       error={error}
       onSubmit={handleSubmit}
     >
       <div className="grid gap-2">
-        <Label htmlFor="student-name">Name</Label>
+        <Label htmlFor="student-first-name">First name</Label>
         <Input
-          id="student-name"
-          value={name}
-          onChange={(event) => setName(event.target.value)}
+          id="student-first-name"
+          value={firstName}
+          onChange={(event) => setFirstName(event.target.value)}
           autoFocus
+        />
+      </div>
+      <div className="grid gap-2">
+        <Label htmlFor="student-last-name">Last name (optional)</Label>
+        <Input
+          id="student-last-name"
+          value={lastName}
+          onChange={(event) => setLastName(event.target.value)}
         />
       </div>
       {showPicker ? (
@@ -106,7 +127,8 @@ export function RosterSection({ classId }: { classId: string }) {
   const students = useStudents(classId)
   const remove = useDeleteStudent()
   const levels = gradeLevels.data ?? []
-  const roster = students.data ?? []
+  const [sort, setSort] = useStudentSort()
+  const roster = sortStudents(students.data ?? [], sort)
   const showGradeLevel = levels.length >= 2
 
   function gradeLevelName(id: string): string {
@@ -117,15 +139,18 @@ export function RosterSection({ classId }: { classId: string }) {
     <SetupSection
       title="Students"
       action={
-        <StudentDialog
-          classId={classId}
-          gradeLevels={levels}
-          trigger={
-            <Button size="sm" disabled={levels.length === 0}>
-              Add
-            </Button>
-          }
-        />
+        <div className="flex items-end gap-2">
+          <StudentSortSelect value={sort} onChange={setSort} />
+          <StudentDialog
+            classId={classId}
+            gradeLevels={levels}
+            trigger={
+              <Button size="sm" disabled={levels.length === 0}>
+                Add
+              </Button>
+            }
+          />
+        </div>
       }
     >
       {students.error ? (
@@ -141,7 +166,7 @@ export function RosterSection({ classId }: { classId: string }) {
           {roster.map((student) => (
             <li key={student.id} className="flex items-center justify-between py-2">
               <span className="text-sm">
-                {student.name}
+                {studentLabel(student, sort)}
                 {showGradeLevel ? (
                   <span className="ml-2 text-xs text-muted-foreground">
                     {gradeLevelName(student.grade_level_id)}
@@ -166,7 +191,7 @@ export function RosterSection({ classId }: { classId: string }) {
                     </Button>
                   }
                   title="Delete student?"
-                  description={`Remove “${student.name}” and their scores.`}
+                  description={`Remove “${studentLabel(student, sort)}” and their scores.`}
                   details={
                     <DeleteImpact
                       classId={classId}

@@ -8,7 +8,8 @@ export function student(
   return {
     id: 'student-1',
     class_id: 'class-1',
-    name: 'Ada',
+    first_name: 'Ada',
+    last_name: 'Lovelace',
     grade_level_id: 'gl-1',
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
