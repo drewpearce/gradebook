@@ -9,7 +9,7 @@ type GradeLevel = components['schemas']['GradeLevelRead']
 type Row = components['schemas']['SubjectGradeLevel']
 
 /** "Reading: 2nd, Writing: 2nd" — in `subjects` order; unknown subjects are skipped. */
-// oxlint-disable-next-line react/only-export-components -- brief requires export from this file
+// oxlint-disable-next-line react/only-export-components -- describeSubjectGradeLevels is shared with RosterSection's roster line
 export function describeSubjectGradeLevels(
   rows: Row[],
   subjects: Subject[],
@@ -71,7 +71,7 @@ export function SubjectGradeLevelsField({
     <div className="grid gap-2">
       <p className="text-sm font-medium">Grade level by subject</p>
       {value.map((row, index) => (
-        <div key={row.subject_id} className="flex gap-2">
+        <div key={index} className="flex gap-2">
           <Select
             aria-label="Subject"
             value={row.subject_id}

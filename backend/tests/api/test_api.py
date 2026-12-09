@@ -873,6 +873,19 @@ def test_grade_uses_subject_grade_level(client: TestClient) -> None:
     assert by_student[s["alice"]] == grade
 
 
+def test_subject_grade_level_leaves_other_subject_grade_unchanged(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    writing = _subject(client, s["class_id"], "Writing")
+    essays = _category(client, writing, "Essays", "100")
+    essay = _assignment(client, writing, essays, "Essay", "10", [])
+    _score(client, s["alice"], essay, "8")
+    before = _grade(client, s["alice"], writing)
+
+    _patch_sgl(client, s["alice"], [_sgl(s["subject"], s["second"])])
+
+    assert _grade(client, s["alice"], writing) == before
+
+
 def test_switching_subject_grade_level_back_restores_grade(client: TestClient) -> None:
     s = _mixed_audience_setup(client)
     _score(client, s["alice"], s["hw1"], "10")
