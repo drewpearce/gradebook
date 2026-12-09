@@ -118,7 +118,7 @@ export function GradeLevelsSection({ classId }: { classId: string }) {
                     </Button>
                   }
                   title="Delete grade level?"
-                  description={`Remove “${level.name}”. Blocked if students are still in it.`}
+                  description={`Remove “${level.name}”. Blocked while students or assignments use it.`}
                   onConfirm={() => remove.mutateAsync(level.id)}
                 />
               </div>

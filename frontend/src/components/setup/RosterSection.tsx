@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent, type ReactNode } from 'react'
 
 import { useGradeLevels } from '@/api/grade-levels'
 import type { components } from '@/api/schema'
+import { useSubjects } from '@/api/subjects'
 import {
   useCreateStudent,
   useDeleteStudent,
@@ -12,6 +13,10 @@ import { ConfirmDialog } from '@/components/setup/ConfirmDialog'
 import { DeleteImpact } from '@/components/setup/DeleteImpact'
 import { FormDialog } from '@/components/setup/FormDialog'
 import { SetupSection } from '@/components/setup/SetupSection'
+import {
+  SubjectGradeLevelsField,
+  describeSubjectGradeLevels,
+} from '@/components/setup/SubjectGradeLevelsField'
 import { useDialogForm } from '@/components/setup/useDialogForm'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -23,15 +28,18 @@ import { useStudentSort } from '@/lib/use-student-sort'
 
 type Student = components['schemas']['StudentRead']
 type GradeLevel = components['schemas']['GradeLevelRead']
+type Subject = components['schemas']['SubjectRead']
 
 function StudentDialog({
   classId,
   gradeLevels,
+  subjects,
   student,
   trigger,
 }: {
   classId: string
   gradeLevels: GradeLevel[]
+  subjects: Subject[]
   student?: Student
   trigger: ReactNode
 }) {
@@ -39,6 +47,9 @@ function StudentDialog({
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
   const [gradeLevelId, setGradeLevelId] = useState('')
+  const [subjectGradeLevels, setSubjectGradeLevels] = useState<
+    components['schemas']['SubjectGradeLevel'][]
+  >([])
   const create = useCreateStudent(classId)
   const update = useUpdateStudent()
 
@@ -47,6 +58,7 @@ function StudentDialog({
       setFirstName(student?.first_name ?? '')
       setLastName(student?.last_name ?? '')
       setGradeLevelId(student?.grade_level_id ?? gradeLevels[0]?.id ?? '')
+      setSubjectGradeLevels(student?.subject_grade_levels ?? [])
     }
   }, [open, student, gradeLevels])
 
@@ -55,6 +67,7 @@ function StudentDialog({
 
   function handleSubmit(event: FormEvent) {
     event.preventDefault()
+    const rows = subjectGradeLevels.filter((r) => r.grade_level_id !== gradeLevelId)
     void run(() => {
       if (student) {
         return update.mutateAsync({
@@ -63,6 +76,7 @@ function StudentDialog({
             first_name: firstName,
             last_name: lastName,
             grade_level_id: gradeLevelId,
+            subject_grade_levels: rows,
           },
         })
       }
@@ -70,6 +84,7 @@ function StudentDialog({
         first_name: firstName,
         last_name: lastName,
         grade_level_id: gradeLevelId,
+        subject_grade_levels: rows,
       })
     })
   }
@@ -108,7 +123,12 @@ function StudentDialog({
           <Select
             id="student-grade-level"
             value={gradeLevelId}
-            onChange={(event) => setGradeLevelId(event.target.value)}
+            onChange={(event) => {
+              setGradeLevelId(event.target.value)
+              setSubjectGradeLevels((rows) =>
+                rows.filter((r) => r.grade_level_id !== event.target.value),
+              )
+            }}
           >
             {gradeLevels.map((level) => (
               <option key={level.id} value={level.id}>
@@ -118,6 +138,13 @@ function StudentDialog({
           </Select>
         </div>
       ) : null}
+      <SubjectGradeLevelsField
+        subjects={subjects}
+        gradeLevels={gradeLevels}
+        homeGradeLevelId={gradeLevelId}
+        value={subjectGradeLevels}
+        onChange={setSubjectGradeLevels}
+      />
     </FormDialog>
   )
 }
@@ -125,6 +152,7 @@ function StudentDialog({
 export function RosterSection({ classId }: { classId: string }) {
   const gradeLevels = useGradeLevels(classId)
   const students = useStudents(classId)
+  const subjects = useSubjects(classId).data ?? []
   const remove = useDeleteStudent()
   const levels = gradeLevels.data ?? []
   const [sort, setSort] = useStudentSort()
@@ -144,6 +172,7 @@ export function RosterSection({ classId }: { classId: string }) {
           <StudentDialog
             classId={classId}
             gradeLevels={levels}
+            subjects={subjects}
             trigger={
               <Button size="sm" disabled={levels.length === 0}>
                 Add
@@ -172,11 +201,21 @@ export function RosterSection({ classId }: { classId: string }) {
                     {gradeLevelName(student.grade_level_id)}
                   </span>
                 ) : null}
+                {student.subject_grade_levels.length > 0 ? (
+                  <span className="block text-xs text-muted-foreground">
+                    {describeSubjectGradeLevels(
+                      student.subject_grade_levels,
+                      subjects,
+                      levels,
+                    )}
+                  </span>
+                ) : null}
               </span>
               <div className="flex gap-1">
                 <StudentDialog
                   classId={classId}
                   gradeLevels={levels}
+                  subjects={subjects}
                   student={student}
                   trigger={
                     <Button size="sm" variant="ghost">

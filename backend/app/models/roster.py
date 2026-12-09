@@ -40,3 +40,28 @@ class Student(UUIDMixin, TimestampMixin, Base):
     scores: Mapped[list["Score"]] = relationship(
         back_populates="student", cascade="all, delete-orphan", passive_deletes=True
     )
+    subject_grade_levels: Mapped[list["StudentSubjectGradeLevel"]] = relationship(
+        lazy="selectin",
+        cascade="all, delete-orphan",
+        passive_deletes=True,
+        order_by="StudentSubjectGradeLevel.subject_id",
+    )
+
+
+class StudentSubjectGradeLevel(Base):
+    """A Student's Grade Level for one Subject, when it differs from their home level."""
+
+    __tablename__ = "student_subject_grade_levels"
+
+    student_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("students.id", ondelete="CASCADE"), primary_key=True
+    )
+    subject_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("subjects.id", ondelete="CASCADE"), primary_key=True
+    )
+    # No ondelete: the API blocks deleting a referenced Grade Level. NO ACTION (not
+    # RESTRICT), and deferred to commit, so a cascading Class delete still works:
+    # the grade_levels and students cascades must both finish before this is checked.
+    grade_level_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey("grade_levels.id", deferrable=True, initially="DEFERRED")
+    )

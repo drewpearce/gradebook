@@ -13,6 +13,7 @@ from app.models import (
     GradingScale,
     Score,
     Student,
+    StudentSubjectGradeLevel,
     Subject,
     assignment_audience,
 )
@@ -188,6 +189,18 @@ def delete_grade_level(grade_level_id: UUID, session: SessionDep) -> None:
         raise HTTPException(
             status.HTTP_409_CONFLICT,
             detail="Cannot delete a grade level that still has students; reassign them first.",
+        )
+    used_for_subject = session.scalar(
+        select(StudentSubjectGradeLevel.student_id)
+        .where(StudentSubjectGradeLevel.grade_level_id == grade_level_id)
+        .limit(1)
+    )
+    if used_for_subject is not None:
+        raise HTTPException(
+            status.HTTP_409_CONFLICT,
+            detail=(
+                "Cannot delete a grade level that a student uses for a subject; change it first."
+            ),
         )
     # assignment_audience cascades on delete, which would silently turn a "2nd only"
     # Assignment into an empty Audience (= every Grade Level). Refuse instead.

@@ -5,7 +5,8 @@ status: accepted
 # Grade computation: blanks excluded, empty category means Incomplete
 
 A Category's percentage is computed only over the Assignments a Student has
-actually been **scored** on (within their Audience): unscored applicable
+actually been **scored** on (within their Audience, which uses the Student's
+effective Grade Level for the Subject; amended by ADR-0005): unscored applicable
 Assignments are excluded from both numerator and denominator, not treated as
 zero. A Subject Grade is shown as **Incomplete** whenever any weighted Category
 has no scored applicable Assignment for that Student; only once every weighted

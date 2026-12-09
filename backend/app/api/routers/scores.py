@@ -4,7 +4,7 @@ from fastapi import APIRouter, HTTPException, status
 from sqlalchemy import select
 
 from app.api.deps import SessionDep, commit_or_conflict, get_or_404
-from app.domain.audience import applies_to
+from app.domain.audience import applies_to, effective_grade_level
 from app.models import Assignment, Class, Score, Student, Subject
 from app.schemas.score import ScoreRead, ScoreUpsert
 
@@ -47,7 +47,12 @@ def upsert_score(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Assignment and student belong to different classes.",
         )
-    if not applies_to([gl.id for gl in assignment.audience], student.grade_level_id):
+    level = effective_grade_level(
+        student.grade_level_id,
+        {r.subject_id: r.grade_level_id for r in student.subject_grade_levels},
+        assignment.subject_id,
+    )
+    if not applies_to([gl.id for gl in assignment.audience], level):
         raise HTTPException(
             status.HTTP_422_UNPROCESSABLE_CONTENT,
             detail="Assignment is not in the student's audience.",

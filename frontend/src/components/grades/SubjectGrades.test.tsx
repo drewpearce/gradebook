@@ -1,10 +1,19 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { MemoryRouter } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
 
 import { assignment, categoryBreakdown, gradeResponse, student } from '@/test/builders'
 
-import { StudentGradeRow } from './SubjectGrades'
+import { StudentGradeRow, SubjectGrades } from './SubjectGrades'
+
+vi.mock('@/api/grades', () => ({
+  useRosterGrades: () => ({
+    data: { grades: [gradeResponse({ student_id: 'student-1' })] },
+  }),
+}))
+vi.mock('@/api/assignments', () => ({ useAssignments: () => ({ data: [] }) }))
+vi.mock('@/api/scores', () => ({ useSubjectScores: () => ({ data: [] }) }))
 
 type Props = Parameters<typeof StudentGradeRow>[0]
 
@@ -163,5 +172,32 @@ describe('StudentGradeRow', () => {
   it('shows the grade-level label only when one is given', async () => {
     await renderRow({ gradeLevelLabel: 'Grade 3' }, false)
     expect(screen.getByText('Grade 3')).toBeInTheDocument()
+  })
+})
+
+describe('SubjectGrades', () => {
+  it('labels a Student with their effective Grade Level for the Subject', () => {
+    const s = student({
+      grade_level_id: 'gl-1',
+      subject_grade_levels: [{ subject_id: 'subject-1', grade_level_id: 'gl-2' }],
+    })
+    render(
+      <MemoryRouter>
+        <SubjectGrades
+          classId="class-1"
+          subjectId="subject-1"
+          students={[s]}
+          gradeLevels={
+            [
+              { id: 'gl-1', name: 'Grade 1' },
+              { id: 'gl-2', name: 'Grade 2' },
+            ] as never
+          }
+          sort="first"
+        />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Grade 2')).toBeInTheDocument()
+    expect(screen.queryByText('Grade 1')).not.toBeInTheDocument()
   })
 })

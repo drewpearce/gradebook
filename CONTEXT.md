@@ -14,7 +14,8 @@ The person who owns classes and records grades. The sole user of the app in v1.
 _Avoid_: Instructor, user
 
 **Student**:
-A child enrolled in a Class. Belongs to exactly one Grade Level.
+A child enrolled in a Class. Belongs to exactly one Grade Level, and may have a
+Subject Grade Level for some Subjects.
 _Avoid_: Pupil, learner
 
 **Class**:
@@ -29,9 +30,16 @@ distinct entity.
 _Avoid_: Class list, register
 
 **Grade Level**:
-The year cohort a Student belongs to — e.g. 1st grade, 2nd grade. Determines
-which Assignments apply to the Student. Never shortened to "grade" (see Grade).
+The year cohort a Student belongs to. A Student has one Grade Level, and it
+applies to every Subject unless a Subject Grade Level replaces it for one
+Subject. Never shortened to "grade" (see Grade).
 _Avoid_: Year, level, grade (the mark)
+
+**Subject Grade Level**:
+The Grade Level a Student works at in one Subject, when it differs from their
+Grade Level. Optional. Set for the semester. Determines which Assignments in
+that Subject apply to the Student.
+_Avoid_: Override, exception, placement
 
 ### Coursework & grading
 
@@ -47,8 +55,9 @@ _Avoid_: Task, activity
 
 **Audience**:
 The set of Grade Levels an Assignment applies to — 1st only, 2nd only, or both.
-A Student's Grade counts only the Assignments whose Audience includes their
-Grade Level; an Assignment outside a Student's Audience is simply not counted for
+A Student's Grade counts the Assignments whose Audience includes the Student's
+Grade Level **for that Subject** (their Subject Grade Level if set, else their
+Grade Level). An Assignment outside a Student's Audience is simply not counted for
 them — it is not a zero. An **empty** Audience means the Assignment applies to
 *every* Grade Level in the Class: progressive disclosure never asks a
 single-Grade-Level Class to choose one, so "unset" reads as "everyone."
