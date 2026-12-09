@@ -825,3 +825,63 @@ def test_deleting_referenced_grade_level_is_409(client: TestClient) -> None:
     r = client.delete(f"/grade-levels/{third}")
     assert r.status_code == 409
     assert "subject" in r.json()["detail"]
+
+
+def _sgl_setup(client: TestClient) -> dict[str, str]:
+    """Mixed setup plus 1st-only Math and 2nd-only Writing Assignments; Alice Math->2nd."""
+    s = _mixed_audience_setup(client)
+    s["hw_first"] = _assignment(client, s["subject"], s["homework"], "HW1st", "10", [s["first"]])
+    writing = _subject(client, s["class_id"], "Writing")
+    essays = _category(client, writing, "Essays", "100")
+    s["writing"] = writing
+    s["essay"] = _assignment(client, writing, essays, "Essay", "10", [s["second"]])
+    _patch_sgl(client, s["alice"], [_sgl(s["subject"], s["second"])])
+    return s
+
+
+def test_subject_grade_level_allows_scoring_other_level_in_that_subject(
+    client: TestClient,
+) -> None:
+    s = _sgl_setup(client)
+    assert _score(client, s["alice"], s["hw2"], "8").status_code == 200
+
+
+def test_subject_grade_level_does_not_apply_to_other_subjects(client: TestClient) -> None:
+    s = _sgl_setup(client)
+    assert _score(client, s["alice"], s["essay"], "8").status_code == 422
+
+
+def test_subject_grade_level_excludes_home_level_only_assignments(client: TestClient) -> None:
+    s = _sgl_setup(client)
+    assert _score(client, s["alice"], s["hw_first"], "8").status_code == 422
+
+
+def _homework_percent(grade: dict[str, Any], category_id: str) -> Decimal:
+    (cat,) = [c for c in grade["categories"] if c["category_id"] == category_id]
+    return Decimal(cat["percent"])
+
+
+def test_grade_uses_subject_grade_level(client: TestClient) -> None:
+    s = _sgl_setup(client)
+    _score(client, s["alice"], s["hw1"], "10")
+    _score(client, s["alice"], s["hw2"], "5")
+
+    grade = _grade(client, s["alice"], s["subject"])
+    assert _homework_percent(grade, s["homework"]) == 75  # HW1 + HW2; HW1st excluded
+    roster = client.get(f"/classes/{s['class_id']}/subjects/{s['subject']}/grades").json()
+    by_student = {g["student_id"]: g for g in roster["grades"]}
+    assert by_student[s["alice"]] == grade
+
+
+def test_switching_subject_grade_level_back_restores_grade(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    _score(client, s["alice"], s["hw1"], "10")
+    original = _grade(client, s["alice"], s["subject"])
+
+    _patch_sgl(client, s["alice"], [_sgl(s["subject"], s["second"])])
+    assert _score(client, s["alice"], s["hw2"], "5").status_code == 200
+    _patch_sgl(client, s["alice"], [])
+
+    assert _grade(client, s["alice"], s["subject"]) == original
+    scores = client.get(f"/classes/{s['class_id']}/subjects/{s['subject']}/scores").json()
+    assert (s["alice"], s["hw2"]) in {(x["student_id"], x["assignment_id"]) for x in scores}

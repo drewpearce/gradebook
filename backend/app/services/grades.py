@@ -13,6 +13,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session, selectinload
 
+from app.domain.audience import effective_grade_level
 from app.domain.grades import (
     AssignmentScore,
     CategoryResult,
@@ -154,13 +155,21 @@ def _scores_for(
     return by_student
 
 
+def _level_for(student: Student, subject: Subject) -> UUID:
+    return effective_grade_level(
+        student.grade_level_id,
+        {r.subject_id: r.grade_level_id for r in student.subject_grade_levels},
+        subject.id,
+    )
+
+
 def grade_for_student(session: Session, student: Student, subject: Subject) -> GradeResponse:
     data = _load_subject_data(session, subject)
     scores = _scores_for(session, [student.id], [a.id for a in data.assignments])
     return _grade_response(
         data,
         student_id=student.id,
-        student_grade_level_id=student.grade_level_id,
+        student_grade_level_id=_level_for(student, subject),
         subject_id=subject.id,
         scores=scores[student.id],
     )
@@ -175,7 +184,7 @@ def grades_for_roster(
         _grade_response(
             data,
             student_id=s.id,
-            student_grade_level_id=s.grade_level_id,
+            student_grade_level_id=_level_for(s, subject),
             subject_id=subject.id,
             scores=scores.get(s.id, {}),
         )
