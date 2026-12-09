@@ -1003,6 +1003,14 @@
             "maxLength": 120,
             "title": "Last Name",
             "type": "string"
+          },
+          "subject_grade_levels": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SubjectGradeLevel"
+            },
+            "title": "Subject Grade Levels",
+            "type": "array"
           }
         },
         "required": [
@@ -1042,6 +1050,13 @@
             "title": "Last Name",
             "type": "string"
           },
+          "subject_grade_levels": {
+            "items": {
+              "$ref": "#/components/schemas/SubjectGradeLevel"
+            },
+            "title": "Subject Grade Levels",
+            "type": "array"
+          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -1054,6 +1069,7 @@
           "grade_level_id",
           "first_name",
           "last_name",
+          "subject_grade_levels",
           "created_at",
           "updated_at"
         ],
@@ -1098,6 +1114,20 @@
               }
             ],
             "title": "Last Name"
+          },
+          "subject_grade_levels": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/SubjectGradeLevel"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject Grade Levels"
           }
         },
         "title": "StudentUpdate",
@@ -1139,6 +1169,26 @@
           "name"
         ],
         "title": "SubjectCreate",
+        "type": "object"
+      },
+      "SubjectGradeLevel": {
+        "properties": {
+          "grade_level_id": {
+            "format": "uuid",
+            "title": "Grade Level Id",
+            "type": "string"
+          },
+          "subject_id": {
+            "format": "uuid",
+            "title": "Subject Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject_id",
+          "grade_level_id"
+        ],
+        "title": "SubjectGradeLevel",
         "type": "object"
       },
       "SubjectRead": {

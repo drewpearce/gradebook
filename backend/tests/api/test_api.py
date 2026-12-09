@@ -697,3 +697,131 @@ def test_category_percent_is_rounded_to_two_decimals(client: TestClient) -> None
     grade = _grade(client, student, subject)
     assert grade["categories"][0]["percent"] == "33.33"
     assert grade["percent"] == "33.33"
+
+
+# --- Subject Grade Levels ----------------------------------------------------
+
+
+def _sgl(subject_id: str, grade_level_id: str) -> dict[str, str]:
+    return {"subject_id": subject_id, "grade_level_id": grade_level_id}
+
+
+def _patch_sgl(client: TestClient, student_id: str, rows: list[dict[str, str]]) -> Response:
+    return client.patch(f"/students/{student_id}", json={"subject_grade_levels": rows})
+
+
+def test_student_starts_with_no_subject_grade_levels(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    assert client.get(f"/students/{s['alice']}").json()["subject_grade_levels"] == []
+
+
+def test_create_student_with_subject_grade_level(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    rows = [_sgl(s["subject"], s["second"])]
+    r = client.post(
+        f"/classes/{s['class_id']}/students",
+        json={
+            "first_name": "Cy",
+            "grade_level_id": s["first"],
+            "subject_grade_levels": rows,
+        },
+    )
+    assert r.status_code == 201, r.text
+    assert r.json()["subject_grade_levels"] == rows
+
+
+def test_patch_replaces_subject_grade_levels(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    rows = [_sgl(s["subject"], s["second"])]
+    assert _patch_sgl(client, s["alice"], rows).json()["subject_grade_levels"] == rows
+    assert _patch_sgl(client, s["alice"], []).json()["subject_grade_levels"] == []
+    assert _patch_sgl(client, s["alice"], rows).json()["subject_grade_levels"] == rows
+
+
+def test_patch_changes_stored_subject_grade_level_directly(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    third = _grade_level(client, s["class_id"], "3rd", 3)
+    assert _patch_sgl(client, s["alice"], [_sgl(s["subject"], s["second"])]).status_code == 200
+    rows = [_sgl(s["subject"], third)]
+    r = _patch_sgl(client, s["alice"], rows)
+    assert r.status_code == 200, r.text
+    assert r.json()["subject_grade_levels"] == rows
+    r = _patch_sgl(client, s["alice"], rows)
+    assert r.status_code == 200, r.text
+    assert r.json()["subject_grade_levels"] == rows
+
+
+def test_unknown_ids_are_422(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    assert _patch_sgl(client, s["alice"], [_sgl(str(uuid4()), s["second"])]).status_code == 422
+    assert _patch_sgl(client, s["alice"], [_sgl(s["subject"], str(uuid4()))]).status_code == 422
+
+
+def test_deleting_student_or_class_with_subject_grade_levels(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    _patch_sgl(client, s["alice"], [_sgl(s["subject"], s["second"])])
+    assert client.delete(f"/students/{s['alice']}").status_code == 204
+    s = _mixed_audience_setup(client)
+    _patch_sgl(client, s["alice"], [_sgl(s["subject"], s["second"])])
+    assert client.delete(f"/classes/{s['class_id']}").status_code == 204
+
+
+def test_subject_grade_level_equal_to_grade_level_is_dropped(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    r = _patch_sgl(client, s["alice"], [_sgl(s["subject"], s["first"])])
+    assert r.status_code == 200
+    assert r.json()["subject_grade_levels"] == []
+
+
+def test_changing_grade_level_drops_now_equal_rows(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    _patch_sgl(client, s["alice"], [_sgl(s["subject"], s["second"])])
+    r = client.patch(f"/students/{s['alice']}", json={"grade_level_id": s["second"]})
+    assert r.status_code == 200
+    assert r.json()["subject_grade_levels"] == []
+    rows = [_sgl(s["subject"], s["second"])]
+    _patch_sgl(client, s["bob"], [_sgl(s["subject"], s["first"])])
+    r = client.patch(
+        f"/students/{s['bob']}",
+        json={"grade_level_id": s["first"], "subject_grade_levels": rows},
+    )
+    assert r.status_code == 200
+    assert r.json()["subject_grade_levels"] == rows
+
+
+def test_null_subject_grade_levels_is_422(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    r = client.patch(f"/students/{s['alice']}", json={"subject_grade_levels": None})
+    assert r.status_code == 422
+
+
+def test_subject_grade_level_from_other_class_is_422(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    other = _class(client, "Other")
+    other_gl = _grade_level(client, other, "K", 0)
+    other_subject = _subject(client, other, "Art")
+    assert _patch_sgl(client, s["alice"], [_sgl(other_subject, s["second"])]).status_code == 422
+    assert _patch_sgl(client, s["alice"], [_sgl(s["subject"], other_gl)]).status_code == 422
+
+
+def test_duplicate_subject_is_422(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    third = _grade_level(client, s["class_id"], "3rd", 3)
+    rows = [_sgl(s["subject"], s["second"]), _sgl(s["subject"], third)]
+    assert _patch_sgl(client, s["alice"], rows).status_code == 422
+
+
+def test_deleting_subject_removes_subject_grade_levels(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    _patch_sgl(client, s["alice"], [_sgl(s["subject"], s["second"])])
+    assert client.delete(f"/subjects/{s['subject']}").status_code == 204
+    assert client.get(f"/students/{s['alice']}").json()["subject_grade_levels"] == []
+
+
+def test_deleting_referenced_grade_level_is_409(client: TestClient) -> None:
+    s = _mixed_audience_setup(client)
+    third = _grade_level(client, s["class_id"], "3rd", 3)
+    _patch_sgl(client, s["alice"], [_sgl(s["subject"], third)])
+    r = client.delete(f"/grade-levels/{third}")
+    assert r.status_code == 409
+    assert "subject" in r.json()["detail"]

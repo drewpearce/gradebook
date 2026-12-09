@@ -807,6 +807,11 @@ export interface components {
              * @default
              */
             last_name: string;
+            /**
+             * Subject Grade Levels
+             * @default []
+             */
+            subject_grade_levels: components["schemas"]["SubjectGradeLevel"][];
         };
         /** StudentRead */
         StudentRead: {
@@ -834,6 +839,8 @@ export interface components {
             id: string;
             /** Last Name */
             last_name: string;
+            /** Subject Grade Levels */
+            subject_grade_levels: components["schemas"]["SubjectGradeLevel"][];
             /**
              * Updated At
              * Format: date-time
@@ -848,6 +855,8 @@ export interface components {
             grade_level_id?: string | null;
             /** Last Name */
             last_name?: string | null;
+            /** Subject Grade Levels */
+            subject_grade_levels?: components["schemas"]["SubjectGradeLevel"][] | null;
         };
         /** SubjectCounts */
         SubjectCounts: {
@@ -862,6 +871,19 @@ export interface components {
         SubjectCreate: {
             /** Name */
             name: string;
+        };
+        /** SubjectGradeLevel */
+        SubjectGradeLevel: {
+            /**
+             * Grade Level Id
+             * Format: uuid
+             */
+            grade_level_id: string;
+            /**
+             * Subject Id
+             * Format: uuid
+             */
+            subject_id: string;
         };
         /** SubjectRead */
         SubjectRead: {
