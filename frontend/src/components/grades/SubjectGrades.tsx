@@ -7,7 +7,7 @@ import type { components } from '@/api/schema'
 import { useSubjectScores } from '@/api/scores'
 import { QueryState } from '@/components/QueryState'
 import { Badge } from '@/components/ui/badge'
-import { assignmentAppliesToStudent } from '@/lib/audience'
+import { assignmentAppliesToStudent, effectiveGradeLevelId } from '@/lib/audience'
 import { formatPercent, formatPoints, gradeLabel } from '@/lib/format'
 import { compareStudents, studentLabel, type StudentSort } from '@/lib/student-name'
 
@@ -228,7 +228,9 @@ export function SubjectGrades({
               key={grade.student_id}
               studentName={studentLabel(student, sort)}
               gradeLevelLabel={
-                showGradeLevel ? gradeLevelName(student.grade_level_id) : undefined
+                showGradeLevel
+                  ? gradeLevelName(effectiveGradeLevelId(student, subjectId))
+                  : undefined
               }
               grade={grade}
               student={student}

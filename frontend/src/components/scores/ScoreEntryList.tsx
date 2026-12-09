@@ -4,7 +4,7 @@ import { useDeleteScore, useSubjectScores, useUpsertScore } from '@/api/scores'
 import type { components } from '@/api/schema'
 import { QueryState } from '@/components/QueryState'
 import { Input } from '@/components/ui/input'
-import { assignmentAppliesToStudent } from '@/lib/audience'
+import { assignmentAppliesToStudent, effectiveGradeLevelId } from '@/lib/audience'
 import { formatPoints } from '@/lib/format'
 import { sortStudents, studentLabel, type StudentSort } from '@/lib/student-name'
 
@@ -180,7 +180,11 @@ export function ScoreEntryList({
           <ScoreRow
             key={student.id}
             label={studentLabel(student, sort)}
-            subLabel={showGradeLevel ? gradeLevelName(student.grade_level_id) : undefined}
+            subLabel={
+              showGradeLevel
+                ? gradeLevelName(effectiveGradeLevelId(student, subjectId))
+                : undefined
+            }
             persisted={scoreByStudent.get(student.id)}
             maxPoints={assignment.max_points}
             disabled={scoresQuery.isPending}

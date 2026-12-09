@@ -70,6 +70,7 @@ function StudentDialog({
         first_name: firstName,
         last_name: lastName,
         grade_level_id: gradeLevelId,
+        subject_grade_levels: [],
       })
     })
   }

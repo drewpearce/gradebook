@@ -11,6 +11,7 @@ export function student(
     first_name: 'Ada',
     last_name: 'Lovelace',
     grade_level_id: 'gl-1',
+    subject_grade_levels: [],
     created_at: '2026-01-01T00:00:00Z',
     updated_at: '2026-01-01T00:00:00Z',
     ...overrides,
