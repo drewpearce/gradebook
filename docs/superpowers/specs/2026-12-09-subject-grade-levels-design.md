@@ -152,12 +152,11 @@ entry. Changing the level back makes them count again.
   conditions. Add and Edit already share one component (`StudentDialog` in `RosterSection.tsx`),
   so the section is written once. `StudentCreate` already takes `subject_grade_levels`. With no
   Subjects yet, the link does not appear, and Katie sets it later through Edit.
-- In the add dialog the home Grade Level may still be unset. While it is unset, the section's
-  Grade Level list shows every Grade Level. On save, rows equal to the chosen home Grade Level
-  are dropped (same rule as below).
+- On save, rows equal to the chosen home Grade Level are dropped (same rule as below). The add
+  dialog always has a home Grade Level, because it defaults to the first one.
 
 **Roster list:** under the name of a Student with Subject Grade Levels, a muted line:
-"Reading: 2nd · Writing: 2nd".
+"Reading: 2nd, Writing: 2nd", in the Class's Subject order.
 
 **Enter scores and Grades:** the Grade Level tag next to a Student's name shows the **effective**
 Grade Level for the current Subject. For example, "2nd" in Reading for a 1st grader with a
